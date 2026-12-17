@@ -2,6 +2,12 @@
 
 All notable changes are recorded here. This project follows semantic versioning and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.1] - 2026-12-17
+
+### Security
+
+- Require `robrichards/xmlseclibs` ^4.0.2 because of the security advisories published for 3.x.
+
 ## [0.2.0] - 2026-10-04
 
 ### Added
