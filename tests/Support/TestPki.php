@@ -16,7 +16,7 @@ final class TestPki
      * @param array{pem: string, key: OpenSSLAsymmetricKey}|null $issuer
      * @return array{pem: string, key: OpenSSLAsymmetricKey}
      */
-    public function issue(array $subject, ?array $issuer = null, string $profile = 'signer', int $days = 365, string $digest = 'sha256'): array
+    public function issue(array $subject, ?array $issuer = null, string $profile = 'signer', int $days = 365, string $digest = 'sha256', ?string $certificatePolicies = null): array
     {
         $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
         if (! $key instanceof OpenSSLAsymmetricKey) {
@@ -57,6 +57,10 @@ final class TestPki
             };
             $ku = $profileName === 'dnie_bad_ku' ? 'nonRepudiation' : 'digitalSignature';
             $text .= "[{$profileName}]\nbasicConstraints=CA:FALSE\nkeyUsage=critical,{$ku}\n{$eku}\ncertificatePolicies={$policy}\nauthorityInfoAccess=OCSP;URI:http://ocsp.example.test/response,caIssuers;URI:http://aia.example.test/issuer.crt\n";
+        }
+        $text .= "[policy_with_cps]\npolicyIdentifier=1.3.6.1.4.1.5734.1.1\nCPS.1=\"https://cps.example.test/1.3.6.1.4.1.13177.10.1.5.1\"\n";
+        if ($certificatePolicies !== null) {
+            $text = str_replace("[{$profile}]\n", "[{$profile}]\ncertificatePolicies={$certificatePolicies}\n", $text);
         }
         file_put_contents($config, $text);
         try {
