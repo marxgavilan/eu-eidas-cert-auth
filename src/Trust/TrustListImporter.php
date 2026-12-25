@@ -147,8 +147,8 @@ final readonly class TrustListImporter
             }
             $criteriaNodes = $xpath->query('./sie:CriteriaList', $element);
             $criteria = $criteriaNodes === false ? null : $criteriaNodes->item(0);
-            $xml = $criteria instanceof DOMElement ? $criteria->ownerDocument?->saveXML($criteria) : null;
-            $rules[] = '<root xmlns:sie="' . self::SIE . '">' . ($xml ?: '') . '</root>';
+            $xml = $criteria instanceof DOMElement ? $criteria->C14N(true, false) : false;
+            $rules[] = '<root>' . (is_string($xml) ? $xml : '') . '</root>';
         }
 
         return $rules;

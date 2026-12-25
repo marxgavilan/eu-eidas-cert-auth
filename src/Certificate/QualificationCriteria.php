@@ -101,23 +101,52 @@ final class QualificationCriteria
     /** @param array<string, mixed> $details */
     private static function policyMatches(DOMElement $element, array $details): ?bool
     {
+        $oids = [];
+        foreach (self::children($element) as $policyIdentifier) {
+            if ($policyIdentifier->localName !== 'PolicyIdentifier') {
+                return null;
+            }
+            $identifiers = array_values(array_filter(
+                self::children($policyIdentifier),
+                static fn(DOMElement $child): bool => $child->localName === 'Identifier',
+            ));
+            if (count($identifiers) !== 1) {
+                return null;
+            }
+            $oid = self::policyOid($identifiers[0]);
+            if ($oid === null) {
+                return null;
+            }
+            $oids[] = $oid;
+        }
+        if ($oids === []) {
+            return null;
+        }
         $policies = $details['extensions']['certificatePolicies'] ?? null;
         if (! is_string($policies)) {
             return false;
         }
-        $seen = false;
-        foreach ($element->getElementsByTagNameNS('*', 'Identifier') as $identifier) {
-            $oid = trim($identifier->textContent);
-            if (! preg_match('/^\d+(?:\.\d+)+$/', $oid)) {
-                return null;
-            }
-            $seen = true;
-            if (! preg_match('/(?<![\d.])' . preg_quote($oid, '/') . '(?![\d.])/', $policies)) {
+        foreach ($oids as $oid) {
+            if (preg_match('/(?:^|\R)\s*Policy:\s*' . preg_quote($oid, '/') . '(?=\s|$)/', $policies) !== 1) {
                 return false;
             }
         }
 
-        return $seen ? true : null;
+        return true;
+    }
+
+    private static function policyOid(DOMElement $identifier): ?string
+    {
+        $qualifier = trim($identifier->getAttribute('Qualifier'));
+        $raw = trim($identifier->textContent);
+        if ($qualifier === 'OIDAsURN') {
+            return preg_match('/^urn:oid:(\d+(?:\.\d+)+)$/iD', $raw, $match) === 1 ? $match[1] : null;
+        }
+        if ($qualifier !== '') {
+            return null;
+        }
+
+        return preg_match('/^(?:urn:oid:)?(\d+(?:\.\d+)+)$/iD', $raw, $match) === 1 ? $match[1] : null;
     }
 
     /** @return list<DOMElement> */
